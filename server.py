@@ -2637,6 +2637,38 @@ def record_bill_payment(
                                    "balanceDue before paying again")
 
 
+@mcp.tool()
+def void_bill(
+    bill_id: str,
+    reason: str | None = None,
+    workspace: str = "primary",
+) -> str:
+    """Void a supplier bill, paid or not. REVERSES LEDGER ENTRIES.
+
+    SIDE EFFECTS: reverses the bill's journal entry and every payment entry
+    against it (each dated like the original when that accounting period is
+    open, else today), sets the bill's status to `void` with amountPaid and
+    balanceDue 0. The bill stays listed; it counts in no balance, aging or
+    total. Requires the `bills` permission. Not idempotent by key: a second
+    call returns 409 BILL_ALREADY_VOID and posts nothing. A bill with a debit
+    note against it is refused (BILL_HAS_DEBIT_NOTE).
+
+    Returns {"data": {<bill>, "reversalEntries": ["JE-...", ...]}}.
+
+    Args:
+        bill_id: The bill's public UUID
+        reason: Optional free text kept in the audit log
+        workspace: Target business workspace (default "primary")
+    """
+    data: dict[str, Any] = {}
+    if reason:
+        data["reason"] = reason
+    try:
+        return _ok(_post(f"/v1/bills/{bill_id}/void", data, workspace, None))
+    except Exception as e:
+        return _write_err(e, None, f"get_bill on {bill_id} and reading its status (void means it already went through)")
+
+
 # ── JOURNAL ENTRIES (read-only) ──────────────────────────────────────────────
 # Deliberately no create/update/delete. Entries are posted by auto_journal from
 # real events (invoice issued, invoice paid, bill paid); a hand-made entry
