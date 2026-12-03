@@ -261,7 +261,7 @@ Payloads are signed with HMAC-SHA256 via the `X-Webhook-Signature` header.
 |---------------------|---------|-------------|
 | `UMBRA_API_KEY` | none | Your Umbra ERP API key (required). Becomes the `primary` workspace |
 | `UMBRA_API_KEY_<NAME>` | none | Extra business workspaces, e.g. `UMBRA_API_KEY_MWANA` |
-| `UMBRA_API_URL` | `https://umbra-erp-api-europenorth1-wufqavak5a-lz.a.run.app` | Default API base URL |
+| `UMBRA_API_URL` | `https://api.umbraerp.com` | Default API base URL |
 | `UMBRA_API_URL_<NAME>` | `UMBRA_API_URL` | Base URL for one workspace. A key is bound to one business AND one environment, so a workspace holding a staging key needs its host set here or it will 401 against production |
 
 Every tool takes an optional `workspace` argument (default `primary`).

@@ -1,7 +1,7 @@
 """Umbra ERP MCP Server — Enables Claude/Mufasa to manage ERP data via Umbra public API.
 
-Production API: https://umbra-erp-api-europenorth1-wufqavak5a-lz.a.run.app
-Staging API:    https://staging-umbra-erp-api-europenorth1-wufqavak5a-lz.a.run.app
+Production API: https://api.umbraerp.com
+Staging API:    https://staging.umbraerp.com
 Auth: X-Api-Key header
 
 Multi-workspace: one MCP server can talk to several Umbra businesses. Each
@@ -32,7 +32,7 @@ log = logging.getLogger("umbra-mcp")
 
 UMBRA_BASE_URL = os.environ.get(
     "UMBRA_API_URL",
-    "https://umbra-erp-api-europenorth1-wufqavak5a-lz.a.run.app",
+    "https://api.umbraerp.com",
 )
 
 _ENV_PREFIX = "UMBRA_API_KEY"
