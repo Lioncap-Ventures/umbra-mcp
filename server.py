@@ -1524,6 +1524,20 @@ def create_activity(
         return _err(e)
 
 
+@mcp.tool()
+def delete_activity(activity_id: str, workspace: str = "primary") -> str:
+    """Delete a CRM activity (hard delete, business-scoped).
+
+    Args:
+        activity_id: The activity's public UUID (the `id` from list_activities)
+        workspace: Target business workspace (default "primary")
+    """
+    try:
+        return _ok(_delete(f"/v1/activities/{activity_id}", workspace))
+    except Exception as e:
+        return _err(e)
+
+
 # ── EMPLOYEES ────────────────────────────────────────────────────────────────
 
 @mcp.tool()
@@ -2776,7 +2790,7 @@ def check_status(workspace: str = "primary") -> str:
         result = _get("/v1/customers", {"limit": 1}, workspace)
         return json.dumps({
             "status": "ok",
-            "base_url": UMBRA_BASE_URL,
+            "base_url": _base_url(workspace),
             "workspace": (workspace or "primary").strip().lower(),
             "workspaces_configured": sorted(registry),
             "api_key_prefix": key_prefix,

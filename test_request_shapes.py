@@ -368,6 +368,7 @@ def main() -> int:
         (server.delete_leave_request, {"leave_id": "LV"}),
         (server.create_webhook, {"name": "W", "url": "https://x.test", "events": "quote.created"}),
         (server.delete_webhook, {"webhook_id": "W"}),
+        (server.delete_activity, {"activity_id": "A"}),
         (server.test_webhook, {"webhook_id": "W"}),
         (server.convert_quote_to_invoice, {"quote_id": "Q"}),
         (server.create_bill, {"vendor_id": "V", "total": 1.0}),

@@ -193,7 +193,7 @@ would be a figure in the ledger with no document behind it.
 | `list_leads`, `create_lead` | CRM leads |
 | `update_lead` | Update lead fields (status is enum-validated) |
 | `convert_lead_to_customer` | Convert a lead into a customer. Safe to retry |
-| `list_activities`, `create_activity` | CRM activities |
+| `list_activities`, `create_activity`, `delete_activity` | CRM activities |
 
 ### System
 | Tool | Description |
