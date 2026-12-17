@@ -2384,10 +2384,41 @@ def recurring_quote_history(recurring_id: str, workspace: str = "primary") -> st
 
 # ── REPORTS ──────────────────────────────────────────────────────────────────
 
+def _aged_by_currency(payload: Any) -> Any:
+    """Make `data.byCurrency` always present: ONE figure set per currency, never added.
+
+    New API (UMSTMT-1217): `byCurrency` is already there, one entry per currency; it is left
+    untouched (the flat fields are only the headline currency). Old API (prod before that
+    release): only flat fields exist and their total may already add several currencies, so
+    they are wrapped as a single legacy entry with a warning instead of being passed off as
+    one clean currency.
+    """
+    try:
+        data = payload.get("data") if isinstance(payload, dict) else None
+        if not isinstance(data, dict) or isinstance(data.get("byCurrency"), list):
+            return payload
+        data["byCurrency"] = [{
+            "currency": data.get("currency"),
+            "buckets": data.get("buckets"),
+            "bucketsCents": data.get("bucketsCents"),
+            "totalOutstanding": data.get("total"),
+            "totalOutstandingCents": data.get("totalCents"),
+            "byCustomer": data.get("byCustomer"),
+            "legacyFlat": True,
+        }]
+        data["warning"] = (
+            "This Umbra API predates per-currency aged receivables: the flat total may add several "
+            "currencies together. Do not read it as one currency until the API is updated.")
+    except Exception:  # never break a read over a shape tweak
+        pass
+    return payload
+
+
 @mcp.tool()
 def aged_receivables(
     as_of: str | None = None,
     customer_id: str | None = None,
+    currency: str | None = None,
     workspace: str = "primary",
 ) -> str:
     """Outstanding customer receivables bucketed by how far PAST DUE they are.
@@ -2409,10 +2440,18 @@ def aged_receivables(
     `byCustomer` is sorted by total descending and its `customerId` IS a public
     UUID.
 
+    ONE FIGURE PER CURRENCY, never added together: read `data.byCurrency` (each entry
+    has its own buckets, totalOutstanding, creditsOnAccount and byCustomer). The flat
+    fields are the headline currency only (USD when present, else the first, or the
+    `currency` you ask for). `creditsOnAccount` (customers in credit) is shown on its
+    own and is NOT subtracted from the total. An entry with `legacyFlat: true` comes
+    from an older API whose flat total may mix currencies.
+
     Args:
         as_of: Report date (YYYY-MM-DD, default today). Ageing is measured
             against this date, so pass a month-end to reproduce a past report.
         customer_id: Restrict to one customer's public UUID
+        currency: Three-letter code for the flat headline figures (new API only)
         workspace: Target business workspace (default "primary")
     """
     params: dict[str, Any] = {}
@@ -2420,8 +2459,10 @@ def aged_receivables(
         params["asOf"] = as_of
     if customer_id:
         params["customerId"] = customer_id
+    if currency:
+        params["currency"] = currency.strip().upper()
     try:
-        return _ok(_get("/v1/reports/aged-receivables", params, workspace))
+        return _ok(_aged_by_currency(_get("/v1/reports/aged-receivables", params, workspace)))
     except Exception as e:
         return _err(e)
 

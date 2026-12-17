@@ -308,6 +308,26 @@ def main() -> int:
     check("aged-receivables uses asOf/customerId",
           r["url"] == f"{base}/v1/reports/aged-receivables"
           and r["params"] == {"asOf": "2026-08-31", "customerId": "C-UUID"}, str(r["params"]))
+    r = run(server.aged_receivables, currency="zwg")
+    check("aged-receivables passes currency upper-cased", r["params"] == {"currency": "ZWG"}, str(r["params"]))
+    saved = GET_PAYLOAD
+    old_shape = {"data": {"asOf": "2026-12-17", "currency": "USD", "buckets": {"current": 1.0},
+                          "bucketsCents": {"current": 100}, "total": 1.0, "totalCents": 100, "byCustomer": []}}
+    GET_PAYLOAD = old_shape
+    out = json.loads(server.aged_receivables())
+    bc = out["data"]["byCurrency"]
+    check("old API shape gets a byCurrency with one legacy entry and a warning",
+          len(bc) == 1 and bc[0]["legacyFlat"] is True and bc[0]["totalOutstandingCents"] == 100
+          and "warning" in out["data"], str(out))
+    new_shape = {"data": {"asOf": "2026-12-17", "currency": "USD", "total": 1.0, "totalCents": 100,
+                          "byCurrency": [{"currency": "USD", "totalOutstandingCents": 100},
+                                         {"currency": "ZWG", "totalOutstandingCents": 50000}]}}
+    GET_PAYLOAD = new_shape
+    out = json.loads(server.aged_receivables())
+    check("new API shape is left alone, one entry per currency, no warning",
+          [c["currency"] for c in out["data"]["byCurrency"]] == ["USD", "ZWG"]
+          and "warning" not in out["data"], str(out))
+    GET_PAYLOAD = saved
     r = run(server.customer_statement, customer_id="C-UUID",
             start_date="2026-08-01", end_date="2026-08-31")
     check("statement uses startDate/endDate",
